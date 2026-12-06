@@ -124,3 +124,10 @@
     1. 将 Nacos `gateway.auth.accountServiceName` 改回 `chat-web-account-service`，配置热更新即刻生效。
     2. 将各服务 Nacos 的 `feign.chat-web-auth.url` 指回账号服务，或回退共享包依赖版本。
     3. 如需完全下线，执行 `docker compose -f /opt/chat-web-auth-service/compose.yml down`，禁止使用 `--remove-orphans`。
+
+### 本机部署网络边界
+
+- GitHub 托管任务负责源码检出、验证、镜像构建和部署文件编码，构建状态保留在 GitHub Actions。
+- `chat-home-server` 自托管部署任务禁止使用 `actions/checkout`，也不得从 `codeload.github.com` 下载源码或 Action。
+- 本机部署任务只接收 GitHub 构建任务输出的镜像引用和部署文件内容，然后从 GHCR 拉取镜像并执行本机 Docker 部署。
+- 本机任务权限固定为 `contents: none`、`packages: read`，避免 Actions 为读取仓库隐式准备源码。
