@@ -76,7 +76,7 @@
 - Controller 的 `GET` 只接收 `@Query()` DTO，`POST` 只接收 `@Body()` DTO；局部变量使用 `query`、`body` 或 `input` 等能够准确表达来源的名称，无请求 DTO 的接口不制造空 DTO。每个接口都必须使用 `ApiServiceDecorator` 完整声明请求来源、请求 DTO、响应 DTO、数组标识和中文说明。
 - Service 负责业务编排和事务边界，公开接口方法必须添加简洁中文职责注释并显式声明 `Promise<...>` 返回类型；入参优先接收完整 DTO，不得要求 Controller 拆字段或做协议转换。DTO 在 Service 中统一使用 `import * as XxxDto` 归组引用。
 - 分页查询统一返回 `PageResult<Entity>`，使用 `DataBaseService.builder` 构造 QueryBuilder，别名统一为 `t`；筛选、排序、分页和 `getManyAndCount` 应在同一 builder 回调内清晰完成。禁止在业务模块重复封装 QueryBuilder 或创建无意义 Repository Adapter。
-- 可复用的实体查找、存在性校验、唯一性校验、树校验、锁表等工具逻辑放入同模块 `<module>.utils.service.ts`，使用 `@Injectable()` 并由 Module 注册注入；主 Service 只保留用例编排。不得把仅调用一次且没有复用价值的简单业务步骤机械拆成工具类。
+- 实体查找、存在性校验、唯一性校验、归属校验、身份解析、树校验、锁表等工具方法必须放入同模块 `<module>.utils.service.ts`（例如 `template.service.ts` 的 `resolveCustomerKeyId`、`assertCustomerApp`、`assertCustomerTemplate` 对应 `template.utils.service.ts`），使用 `@Injectable()` 并由 Module 注册注入；主 Service 只保留用例编排，不得把这类工具方法留成 Service 的 `private` 方法。不得把仅调用一次且没有复用价值的简单业务步骤机械拆成工具类。
 - 多步写操作、唯一性检查、层级结构调整和关联关系替换必须由 Service 明确建立事务；需要并发保护时通过 Utils Service 锁定相关数据，再执行校验和写入。
 - 普通业务入参中可选字段的空值判断统一使用 `class-validator` 的 `isEmpty`、`isNotEmpty`；禁止编写 `input.xxx !== undefined && ...` 或用隐式 truthy/falsy 代替该类入参判空。只有必须区分“字段未传”和“显式传入 null”的三态更新字段可以直接判断 `undefined`，且必须保留该语义说明；实体查询结果、基础设施配置解析、布尔值判断、枚举比较和两个已确认非空值之间的相等性比较不受此限制。
 - DTO 必须放在模块 `dto/` 目录，优先通过 `PickType`、`PartialType`、`IntersectionType` 复用 `chat-web-base-schema` DTO；分页 DTO 继承公共 `PageDto`。字段必须具备 Swagger 示例/说明、必要的类型转换和中文校验消息。
@@ -235,7 +235,7 @@
 - 对应 Service 的公开 HTTP 方法必须添加简洁中文职责注释、声明明确的 `Promise<返回类型>` 并负责完整业务响应。
 - DTO 字段必须提供 Swagger 示例/说明、必要的类型转换和中文校验消息；优先使用 `PickType`、`PartialType`、`IntersectionType` 复用共享 DTO。
 - Entity 查询优先使用公共 `DataBaseService.builder`，QueryBuilder 别名固定为 `t`。
-- 可复用的实体查找、状态校验和转换必须抽到 `<module>.utils.service.ts`，使用 `@Injectable()` 并在对应 Module 的 `providers` 中注册；仅调用一次且无复用价值的简单步骤不得机械拆分。
+- 实体查找、存在性校验、唯一性校验、归属校验、身份解析、状态校验、树校验、锁表和转换等工具方法必须放入同模块 `<module>.utils.service.ts`，使用 `@Injectable()` 并在对应 Module 的 `providers` 中注册；主 Service 只保留用例编排，不得把这类工具方法留成 Service 的 `private` 方法。仅调用一次且无复用价值的简单步骤不得机械拆分。
 - 普通可选入参使用 `isEmpty`/`isNotEmpty` 判断，禁止使用 `value === undefined`、`value === null` 或隐式 truthy 判空。实体或 Map 查询结果可使用 `if (!entity)` 获得类型收窄；数组使用明确的 `length === 0`/`length > 0`。
 - 重构不得改变现有路由、HTTP 方法、认证方式、响应字段和异常消息；协议变更必须同步管理端、回归测试和部署变更记录，并提供回滚方法。
 
